@@ -151,8 +151,8 @@ Have these Secrets Ready
   - Github:
     - Fine-grained token: Administration: read and write on the one repository.
     - Classic token: the repo scope.
-  - Gitea or Forgejo: `write:admin` + `read:repository`
-    - _Note:_ "write:admin" cannot currently be scoped to a single repository in these systems. Not as fine-grained as github allows.
+  - Gitea or Forgejo: `write:repository` + `read:user`
+    - _Note:_ "read:user" cannot currently be scoped to a single repository in these systems. Not as fine-grained as github allows.
 - `pulumi-passphrase` Generate with `openssl rand`
 - `linode-token`: A PAT from linode - if you want to deploy a fort on there.
 
