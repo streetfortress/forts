@@ -147,9 +147,14 @@ Forts flips that mentality on it's head: Secrets are recorded, encrypted, in git
 
 Have these Secrets Ready
 
-`github-token` or `gitea-token`: A PAT scoped to <x>
-`pulumi-passphrase` Generate with `openssl rand`
-`linode-token`: A PAT from linode - if you want to deploy a fort on there.
+- `github-token` or `gitea-token`: A PAT scoped to:
+  - Github:
+    - Fine-grained token: Administration: read and write on the one repository.
+    - Classic token: the repo scope.
+  - Gitea or Forgejo: `write:admin` + `read:repository`
+    - _Note:_ "write:admin" cannot currently be scoped to a single repository in these systems. Not as fine-grained as github allows.
+- `pulumi-passphrase` Generate with `openssl rand`
+- `linode-token`: A PAT from linode - if you want to deploy a fort on there.
 
 ```
 cd <estate>
