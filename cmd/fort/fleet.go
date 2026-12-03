@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -270,11 +271,27 @@ func kustomizeBuild(root, rel string) (string, error) {
 		lines := strings.Split(strings.TrimSpace(stderr.String()), "\n")
 		last := lines[len(lines)-1]
 		if f := missingSopsFile(last); f != "" {
-			return "", fmt.Errorf("not seeded: %s does not exist yet — fort seed creates it (fort mint, for the sops canary)", f)
+			return "", errors.New(notSeededMessage(root, f))
 		}
 		return "", fmt.Errorf("kustomize build: %s", last)
 	}
 	return string(out), nil
+}
+
+// notSeededMessage says who creates the missing sops file. A file under
+// flux/infrastructure is shared by the whole fleet: no fort's inventory
+// seeds it, so `fort seed <fort>` does not write it and the operator
+// encrypts it by hand (a layer's secret, e.g. the monitoring webhook).
+// Any other file is a fort's own, which `fort seed` creates.
+func notSeededMessage(root, file string) string {
+	rel, err := filepath.Rel(root, file)
+	if err != nil {
+		rel = file
+	}
+	if strings.HasPrefix(filepath.ToSlash(rel), "flux/infrastructure/") {
+		return fmt.Sprintf("not seeded: %s does not exist yet - create it with `sops`", file)
+	}
+	return fmt.Sprintf("not seeded: %s does not exist yet — `fort seed <fort>` creates it (`fort mint` for the sops canary)", file)
 }
 
 // missingSopsRE matches kustomize's error for a listed sops file that the
