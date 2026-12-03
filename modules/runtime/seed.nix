@@ -9,8 +9,8 @@
 # image is a plain build output, and the key arrives at first boot,
 # before activation.
 #
-# Where it runs: the systemd initrd (the fleet's nixpkgs pin defaults to
-# it on every host), as sfi-seed.service — after the root is mounted on
+# Where it runs: the systemd initrd (the only initrd since nixpkgs
+# removed the scripted one, NixOS 26.11), as sfi-seed.service — after the root is mounted on
 # /sysroot, required by initrd.target, so before the switch to stage 2.
 # Activation does not run in stage 2 on this nixpkgs: it runs in the
 # initrd too, as initrd-nixos-activation.service, after
@@ -118,10 +118,6 @@ in
         {
           assertion = channel != null;
           message = "sfi.seed: no channel for sfi.platform = \"${config.sfi.platform}\" yet — the NoCloud stick for baremetal is #658; a provision on this platform waits for it";
-        }
-        {
-          assertion = config.boot.initrd.systemd.enable;
-          message = "sfi.seed: the reader is a unit of the systemd initrd (boot.initrd.systemd.services.sfi-seed); the scripted initrd would need a boot.initrd.postMountCommands hook instead";
         }
       ];
 
