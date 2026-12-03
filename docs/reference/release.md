@@ -203,6 +203,71 @@ On
 an estate whose `forts.url` names a branch it says so: a branch is not a
 release, and such an estate has no release note to read.
 
+## The rollout: the estate takes a tag at once
+
+A merged bump PR is the rollout. Every fort of the estate runs the pull
+loop (`sfi.auto-rebuild`, `modules/auto-rebuild.nix`): a minutely timer
+reads main's tip, and when a commit touched a tree the host closure
+reads — `nixos/`, `mesh/`, `flux/clusters/` — the fort evaluates its own
+host and switches. A lock bump always does. So the whole estate is on
+the new tag within minutes of the merge, and no fort is told to update:
+each one reads main and gets there on its own. That is a feature, not a
+gap. A fleet whose members drift apart is the incident the loop was
+built against (a hub whose running peer set silently fell behind its
+`peers.json`), and "which forts have taken the bump" has one answer:
+all of them, or the alert names the one that did not.
+
+The first line switch, `v26.11.0` on sfi/staging (2026-12-03), is the
+shape of it: two forts, the merge at 23:36:42 UTC, the first gate fired
+27 seconds later, and both forts had switched by 23:41:19. The three
+and a half minutes in between were the fetch of eight weeks of nixpkgs,
+not the switch. The timer's 15-second jitter spreads the forge's
+ls-remotes; against a fetch that long it stages nothing.
+
+What holds the blast radius is not ordering but the switch itself and
+the way back:
+
+- **A failed switch is not a rollout.** `nixos-rebuild switch` is
+  atomic: a fort whose eval or activation fails stays on its old
+  generation, the unit fails, and a monitoring hub's
+  `NixosUpgradeFailed` alert fires once. The gate records the attempt,
+  so a failing commit gets one try per fort, not a crash loop; the next
+  merge, or `sudo nixos-pull`, retries.
+- **The way back is a generation, chosen offline.** `sudo nixos-rollback
+  <generation>` switches a fort to a prior generation and pins the loop
+  there; the pin is a metric, and a forgotten one nags after six hours
+  ([ops.md](../ops.md), "Rolling back a change in `nixos/`"). That is
+  the hold the framework offers — a runtime lever on one fort, visible,
+  deliberate — and it is the only one.
+- **A kernel waits for a reboot.** The loop never reboots a fort. A tag
+  that carries a new kernel is on disk and not running until someone
+  reboots the fort, by hand or by re-provision; `uname -r` and the
+  closure's kernel differ until then, on every fort alike.
+
+**The staged rollout is between estates, not inside one.** A forts tag
+reaches an estate through its bump PR, and nothing makes two estates
+bump at once. The staging estate takes a tag first — its forts are
+disposable, and the tag is on them within minutes — and a prod estate's
+bump PR follows once staging has run it. Two estates is the sanity
+check, and it costs nothing: it is what the staging estate is for. The
+fort that hosts an estate's forge is the one a bad bump hurts most — a
+hub that cannot serve main cannot serve its own fix, and the way back
+is the console and `nixos-rollback` — and that fort sits in an estate
+of its own, whose bump the staging estate has already rehearsed.
+
+**Inside an estate there are no rings, no per-fort hold, no canary pin
+— on purpose** (#221 weighed them). A per-fort lock on nixpkgs breaks
+the contract above: one nixpkgs serves the estate. A standing per-fort
+opt-out is the drift incident with a flag on it. Rings — a fort that
+applies a tip only after it has been main's tip for a window — are the
+one of the three that fits the loop: the gate runs per fort and keeps
+state, so a delay ring is a timestamp in the gate and a `ring` key in
+the fort's manifest, and no fort would need to ask another how it
+fared. It is not built. The estates to date have one or two forts, and
+a ring there stages nothing the staging estate has not already staged.
+An estate that grows to where it wants one asks in that issue; the
+shape is recorded here so that the ask is a small one.
+
 ## What this leaves out, on purpose
 
 - **A fort version in the manifest** (#90, #135 point 5). The bump PR
@@ -210,6 +275,9 @@ release, and such an estate has no release note to read.
   names the gaps — so a recorded version would be a second place for a
   fact the lock holds.
 - **Managed markers and `fort migrate`** (#90). See "bootstrap only".
+- **Rollout rings, a per-fort hold, a canary pin** (#221). See "The
+  rollout": the staged rollout is between estates, and the hold is
+  `nixos-rollback`'s pin.
 - **A compatibility matrix.** Lockstep makes the tag the statement:
   the modules, the CLI and the templates at one tag were tested together,
   and that is all a tag claims.
