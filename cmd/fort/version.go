@@ -58,11 +58,27 @@ func version(w io.Writer) error {
 // releaseTag matches the name of a release tag.
 var releaseTag = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
 
-// pin is what the estate's lock says about its forts input.
+// pin is what the estate's lock says about its forts input, and about
+// the nixpkgs the estate's hosts build against (docs/release.md, "The
+// channel"): the estate pins a channel and forts follows it, or — an
+// estate from before v0.1.0 — nixpkgs follows forts.
 type pin struct {
 	tag string // "v0.0.1" when forts.url names refs/tags/…; "" otherwise
 	ref string // the original ref as written, tag or branch; "" when none
 	rev string // the locked commit
+	// nixpkgs is the branch the estate's nixpkgs input names
+	// (nixos-26.11); "" when the estate names none, or follows forts.
+	nixpkgs string
+	// nixpkgsFollowsForts: the root's nixpkgs input is ["forts","nixpkgs"],
+	// the shape the template rendered before v0.1.0.
+	nixpkgsFollowsForts bool
+	// fortsOwnNixpkgs: the forts node carries a nixpkgs node of its own
+	// beside the estate's — the estate pinned nixpkgs and did not point
+	// forts at it, so two nixpkgs serve one estate.
+	fortsOwnNixpkgs bool
+	// hasNixpkgs: the root names a nixpkgs input at all (a lock that
+	// predates the input, or a hand-written one, may not).
+	hasNixpkgs bool
 }
 
 func (p pin) String() string {
@@ -70,14 +86,24 @@ func (p pin) String() string {
 	if len(short) > 7 {
 		short = short[:7]
 	}
+	var s string
 	switch {
 	case p.tag != "":
-		return fmt.Sprintf("%s at %s", p.tag, short)
+		s = fmt.Sprintf("%s at %s", p.tag, short)
 	case p.ref != "":
-		return fmt.Sprintf("%s at %s — a branch, not a release (docs/release.md)", p.ref, short)
+		s = fmt.Sprintf("%s at %s — a branch, not a release (docs/release.md)", p.ref, short)
 	default:
-		return fmt.Sprintf("%s — forts.url names no ref (docs/release.md)", short)
+		s = fmt.Sprintf("%s — forts.url names no ref (docs/release.md)", short)
 	}
+	// The channel beside the pin (#323): the one fact the tag no longer
+	// carries, read from the same lock.
+	switch {
+	case p.nixpkgs != "":
+		s += " · " + p.nixpkgs
+	case p.nixpkgsFollowsForts:
+		s += " · nixpkgs follows forts"
+	}
+	return s
 }
 
 // readPin reads the forts node of a flake.lock. The lock's shape is
@@ -90,16 +116,8 @@ func readPin(lockPath string) (pin, error) {
 		return pin{}, err
 	}
 	var lock struct {
-		Root  string `json:"root"`
-		Nodes map[string]struct {
-			Inputs   map[string]json.RawMessage `json:"inputs"`
-			Original struct {
-				Ref string `json:"ref"`
-			} `json:"original"`
-			Locked struct {
-				Rev string `json:"rev"`
-			} `json:"locked"`
-		} `json:"nodes"`
+		Root  string              `json:"root"`
+		Nodes map[string]lockNode `json:"nodes"`
 	}
 	if err := json.Unmarshal(data, &lock); err != nil {
 		return pin{}, err
@@ -132,5 +150,39 @@ func readPin(lockPath string) (pin, error) {
 		// alike. The release tags are vMAJOR.MINOR.PATCH (docs/release.md).
 		p.tag = p.ref
 	}
+	// The estate's nixpkgs: a node of the root's own (the estate pins a
+	// channel), or a follows path into forts (the pre-v0.1.0 shape).
+	if raw, ok := root.Inputs["nixpkgs"]; ok {
+		p.hasNixpkgs = true
+		var own string
+		var follows []string
+		switch {
+		case json.Unmarshal(raw, &own) == nil:
+			if n, ok := lock.Nodes[own]; ok {
+				p.nixpkgs = strings.TrimPrefix(n.Original.Ref, "refs/heads/")
+			}
+		case json.Unmarshal(raw, &follows) == nil && len(follows) > 0 && follows[0] == "forts":
+			p.nixpkgsFollowsForts = true
+		}
+	}
+	// And whether forts follows it back: a forts node whose nixpkgs is a
+	// node of its own, while the estate pins one, is two nixpkgs.
+	if raw, ok := node.Inputs["nixpkgs"]; ok && !p.nixpkgsFollowsForts && p.hasNixpkgs {
+		var own string
+		if json.Unmarshal(raw, &own) == nil {
+			p.fortsOwnNixpkgs = true
+		}
+	}
 	return p, nil
+}
+
+// lockNode is one node of a flake.lock, the fields the verbs read.
+type lockNode struct {
+	Inputs   map[string]json.RawMessage `json:"inputs"`
+	Original struct {
+		Ref string `json:"ref"`
+	} `json:"original"`
+	Locked struct {
+		Rev string `json:"rev"`
+	} `json:"locked"`
 }

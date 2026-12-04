@@ -94,6 +94,9 @@ func check(args []string) error {
 		// operator reads the estate in.
 		shared.findings = append(shared.findings, sourceFindings(est)...)
 		shared.findings = append(shared.findings, knownHostsFindings(est)...)
+		// The channel the hosts build against (forts#322): a source
+		// fact too, read off the lock.
+		shared.findings = append(shared.findings, channelFindings(root)...)
 		shared.findings = append(shared.findings, operatorFindings(root, est, parsed)...)
 		shared.findings = append(shared.findings, meshFindings(root, parsed)...)
 		shared.findings = append(shared.findings, meshSubnetFindings(root, est, parsed)...)

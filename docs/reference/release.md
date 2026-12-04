@@ -104,8 +104,9 @@ needs no forts tag.
 What the framework promises in return is **the set of channels a
 release is tested on**: the current NixOS stable and `nixos-unstable`,
 two at a time. CI evaluates the fixture hosts against each one, the
-release note names the set, and `fort check` warns when the estate's
-channel is outside it (#322). A module that needs an option one channel
+release note names the set, and `fort check --all` warns when the
+estate's channel is outside it ([check.md](check.md), "the channel"). A
+module that needs an option one channel
 does not have yet guards it. The framework's own `flake.nix` keeps a
 nixpkgs pin, but that pin is the development and test pin and not a
 promise to any estate. Removing a channel from the set is a contract
@@ -125,9 +126,9 @@ sides first.
 Estates created before `v0.1.0` carry `nixpkgs.follows = "forts/nixpkgs"`,
 the inverse of the lines above. Such an estate still evaluates — the
 framework keeps a pin — but its channel then moves with the framework's
-test pin, which is not a promise. `fort check` names the two lines to
-write instead (#322), and the first bump PR after that rule lands is
-where the estate flips them.
+test pin, which is not a promise. `fort check --all` names the two
+lines to write instead, and the first bump PR that runs it is where the
+estate flips them.
 
 ## Templates are bootstrap only
 
@@ -207,8 +208,8 @@ $ fort --version
 ⛫ fort v0.1.0 at eef09bc
 ```
 
-(#323 adds the estate's nixpkgs channel to that line, read from the same
-lock) and, when the binary is not the pin's build, names the binary's
+(`· nixos-26.11` follows on an estate that pins its channel, read from
+the same lock) and, when the binary is not the pin's build, names the binary's
 rev and the pin on separate lines — a checkout, an
 `--override-input`, a profile installed from another estate's lock:
 

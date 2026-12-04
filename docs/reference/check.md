@@ -67,6 +67,12 @@ owns:
 - the zone: no hand-written line claims a name the mesh renders
 - the forge: `[hubs.forge]` resolves against the mesh, and no host file
   pins an address that stopped following it
+- the channel: the nixpkgs the estate's hosts build against, read off
+  `nixos/flake.lock` ([release.md](release.md), "The channel") — an
+  info line when the release is tested on it, a warning when it is not,
+  and a warning with the two lines to write when the estate still
+  follows `forts/nixpkgs`, names no branch, or carries a second nixpkgs
+  under forts. An estate with no lock yet has nothing here
 - the operator keys: `operator_keys` names at least one device (no fort
   evaluates otherwise), each key carries a device comment, and a host
   file that replaces the estate's list is named per host

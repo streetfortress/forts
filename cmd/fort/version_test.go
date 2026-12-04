@@ -82,8 +82,22 @@ func TestReadPin(t *testing.T) {
 	if p.tag != "v0.0.1" || !strings.HasPrefix(p.rev, "eef09bc") {
 		t.Fatalf("pin = %+v", p)
 	}
-	if got := p.String(); got != "v0.0.1 at eef09bc" {
+	if got := p.String(); got != "v0.0.1 at eef09bc · nixpkgs follows forts" {
 		t.Fatalf("String() = %q", got)
+	}
+
+	// An estate that pins its channel (forts#323): the branch beside the
+	// pin, read from the same lock; and forts following it is not two
+	// nixpkgs.
+	p, err = readPin(writeLock(t, lockOnChannel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.nixpkgs != "nixos-26.11" || p.nixpkgsFollowsForts || p.fortsOwnNixpkgs || p.String() != "v0.1.0 at c3043cc · nixos-26.11" {
+		t.Fatalf("channel pin = %+v / %q", p, p.String())
+	}
+	if p, _ := readPin(writeLock(t, lockTwoNixpkgs)); !p.fortsOwnNixpkgs {
+		t.Errorf("two nixpkgs not seen: %+v", p)
 	}
 
 	p, err = readPin(writeLock(t, lockOnBranch))
