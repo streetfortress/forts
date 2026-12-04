@@ -70,6 +70,16 @@ func TestRenderInit(t *testing.T) {
 	if !strings.Contains(m["nixos/flake.nix"], `forts.url = "git+https://example.invalid/forts";`) || !strings.Contains(m["nixos/flake.nix"], "forts.nixosModules.common") {
 		t.Errorf("flake:\n%s", m["nixos/flake.nix"])
 	}
+	// The estate pins nixpkgs and forts follows it (forts#320): the
+	// default channel with no --nixpkgs, and never the inverse line an
+	// estate before v0.1.0 carried.
+	flake := m["nixos/flake.nix"]
+	if !strings.Contains(flake, `nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";`) || !strings.Contains(flake, `forts.inputs.nixpkgs.follows = "nixpkgs";`) || strings.Contains(flake, `nixpkgs.follows = "forts/nixpkgs"`) {
+		t.Errorf("flake must pin the estate's nixpkgs and point forts at it:\n%s", flake)
+	}
+	if !strings.Contains(flake, `sops-nix.follows = "forts/sops-nix";`) {
+		t.Errorf("sops-nix still follows the framework:\n%s", flake)
+	}
 	// The gate is the core's two steps and no layer's: a layer's step is
 	// what `fort layer add` appends (forts#144), and nothing logs into a
 	// chart registry here since the contract gate left (forts#143).
@@ -230,8 +240,19 @@ func TestInitCmd(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "estate.toml")); err == nil {
 		t.Fatal("a refused init wrote estate.toml")
 	}
-	if err := initCmd(args); err != nil { // writing is the default now
+	// A channel the release is not tested on is refused by name, before
+	// anything is rendered (forts#320).
+	if err := initCmd(append(args, "--nixpkgs", "25.05")); err == nil || !strings.Contains(err.Error(), "26.11, unstable") {
+		t.Errorf("--nixpkgs 25.05: want a refusal that names the set, got %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "estate.toml")); err == nil {
+		t.Fatal("a refused init wrote estate.toml")
+	}
+	if err := initCmd(append(args, "--nixpkgs", "unstable")); err != nil { // writing is the default now
 		t.Fatalf("write: %v", err)
+	}
+	if flake, err := os.ReadFile(filepath.Join(dir, "nixos", "flake.nix")); err != nil || !strings.Contains(string(flake), `nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";`) {
+		t.Errorf("--nixpkgs unstable must reach the flake: %v\n%s", err, flake)
 	}
 	est, err := estate.Load(dir)
 	if err != nil {

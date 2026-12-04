@@ -14,4 +14,9 @@ tag version:
   [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] \
       || { echo "error: HEAD is not at origin/main — pull first" >&2; exit 1; }
   git tag "v$v" && git push origin "v$v"
+  # The floating tag `latest` follows: it names the newest release for the
+  # bootstrap command (`nix run github:…/forts/latest#fort -- estate init`)
+  # and nothing pins it (docs/reference/release.md). A moved tag is a
+  # forced push, on this one ref only.
+  git tag -f latest "v$v" && git push -f origin latest
 

@@ -56,6 +56,11 @@ type initView struct {
 	// docs of that tag, read off the flake URL (forgeRef). Either is empty
 	// when the URL does not say; AGENTS.md then names the directory.
 	ForgeTag, DocsURL string
+	// Nixpkgs: the nixpkgs branch the estate pins (nixos-26.11), from
+	// --nixpkgs (nixpkgsRef). The estate owns its channel and forts
+	// follows it (docs/reference/release.md, "The channel"). Empty
+	// renders the default channel.
+	Nixpkgs string
 }
 
 // forgeRef reads the release tag out of the framework's flake URL and
@@ -179,7 +184,8 @@ func initCmd(args []string) error {
 	meshNet := fl.String("mesh", "", "the estate's WireGuard subnet, CIDR (10.2.0.0/24); fort check keeps every mesh address inside it")
 	iface := fl.String("interface", "", "the WireGuard interface name every host gives this mesh (wg-second; at most 15 characters); default wg0")
 	zone := fl.String("zone", "", "the DNS zone of the mesh: every host on it is <host>.<zone> (docs/mesh.md); default <name>"+estate.DefaultZoneSuffix)
-	forts := fl.String("forts", "", "the framework's flake URL, inputs.forts of the estate flake (git+https://<forge>/<owner>/forts?ref=v0.1.0); required")
+	forts := fl.String("forts", "", "the framework's flake URL, inputs.forts of the estate flake (github:streetfortress/forts/v0.1.0, or git+https://<forge>/<owner>/forts?ref=refs/tags/v0.1.0 on a private forge); default the latest release, read off "+canonicalRemote)
+	nixpkgs := fl.String("nixpkgs", defaultChannel(), "the NixOS channel the estate's hosts build against, one of "+strings.Join(channels(), ", ")+"; the estate pins it and forts follows (docs/reference/release.md)")
 	knownHosts := fl.String("known-hosts", "", "the forge's SSH host key as one known_hosts line (ssh-keyscan -p <port> <forge>); on the ssh route every clone a fort makes pins it, and no fort evaluates until the estate names one. Unread on the anonymous (https) route")
 	acmeEmail := fl.String("acme-email", "", "the public ACME account's contact; set, the shared layer carries a Let's Encrypt ClusterIssuer")
 	var admins multiFlag
@@ -187,7 +193,7 @@ func initCmd(args []string) error {
 	var operatorKeys multiFlag
 	fl.Var(&operatorKeys, "operator-key", "an SSH public key that holds `ops`, the operator account of every fort of this estate, with the device as its comment (\"ssh-ed25519 AAAA… macbook-air\"); repeat per device. No fort evaluates until the estate names one.")
 	fl.Usage = func() {
-		fmt.Fprintln(os.Stderr, `usage: fort estate init [estate.toml] --forts <flake url>
+		fmt.Fprintln(os.Stderr, `usage: fort estate init [estate.toml] [--forts <flake url>] [--nixpkgs <channel>]
 	[--name <estate>] [--repo <git url>]
 	[--admin <age1…> …] [--operator-key <ssh-ed25519 …> …]
 	[--mesh <cidr>] [--interface <name>] [--zone <name>]
@@ -245,9 +251,24 @@ func initCmd(args []string) error {
 			fmt.Printf("admin: %s (from %s; --admin overrides)\n", a, from)
 		}
 	}
-	if *name == "" || *repo == "" || len(admins) == 0 || *forts == "" {
+	if *name == "" || *repo == "" || len(admins) == 0 {
 		fl.Usage()
-		return fmt.Errorf("--name, --repo and --forts are required (or an estate.toml that names the first two), and an --admin when no age key file is present (%s)", ageKeyFileHint)
+		return fmt.Errorf("--name and --repo are required (or an estate.toml that names them), and an --admin when no age key file is present (%s)", ageKeyFileHint)
+	}
+	nixpkgsBranch, err := nixpkgsRef(*nixpkgs)
+	if err != nil {
+		return err
+	}
+	if *forts == "" {
+		// No --forts: the latest release, by its fixed tag (release.go).
+		// The lookup is the one network call init makes, and the flag
+		// is the way around it.
+		url, err := resolveLatest()
+		if err != nil {
+			return fmt.Errorf("no --forts, and the latest release could not be read: %w", err)
+		}
+		*forts = url
+		fmt.Printf("forts: %s (the latest release; --forts overrides)\n", url)
 	}
 	for _, a := range admins {
 		if !strings.HasPrefix(a, "age1") {
@@ -305,7 +326,7 @@ func initCmd(args []string) error {
 		return fmt.Errorf("%s already has %s — this checkout is an estate; init creates one, it does not re-render", root, estate.Path)
 	}
 	forgeTag, docsURL := forgeRef(*forts)
-	files, err := renderInit(initView{ForgeTag: forgeTag, DocsURL: docsURL, Name: est.Name, Repo: est.Source.Repo, RepoGit: est.RepoGit(), Anonymous: est.Anonymous(), ForgeKind: est.ForgeKind(), Hubs: hubsView(est), Mesh: est.Mesh.CIDR, Interface: est.Mesh.Interface, Zone: est.Mesh.Zone, Forge: est.Hubs[estate.RoleForge].Fort != "", Forts: *forts, KnownHosts: est.Source.KnownHosts, ACMEEmail: est.ACME.Email, ACMEDirectory: est.ACMEDirectory(), Admins: admins, OperatorKeys: est.OperatorKeys})
+	files, err := renderInit(initView{ForgeTag: forgeTag, DocsURL: docsURL, Nixpkgs: nixpkgsBranch, Name: est.Name, Repo: est.Source.Repo, RepoGit: est.RepoGit(), Anonymous: est.Anonymous(), ForgeKind: est.ForgeKind(), Hubs: hubsView(est), Mesh: est.Mesh.CIDR, Interface: est.Mesh.Interface, Zone: est.Mesh.Zone, Forge: est.Hubs[estate.RoleForge].Fort != "", Forts: *forts, KnownHosts: est.Source.KnownHosts, ACMEEmail: est.ACME.Email, ACMEDirectory: est.ACMEDirectory(), Admins: admins, OperatorKeys: est.OperatorKeys})
 	if err != nil {
 		return err
 	}
@@ -350,13 +371,20 @@ func initCmd(args []string) error {
 		fmt.Printf("· %s: [source] known_hosts\n", estate.Path)
 		fmt.Println("  No fort evaluates until the estate names it (--known-hosts, or this file).")
 	}
-	fmt.Printf("\n%d file(s) written. next: git add -A, then nix flake lock ./nixos\n", written)
+	pinned := forgeTag
+	if pinned == "" {
+		pinned = *forts // a URL that names no tag: say what was written
+	}
+	fmt.Printf("\n%d file(s) written. next: git add -A, then nix flake lock ./nixos (forts at %s, nixpkgs at %s)\n", written, pinned, nixpkgsBranch)
 	return nil
 }
 
 // renderInit is the pure half: the view → every file under templates/init,
 // a .gotpl rendered and the suffix dropped, anything else copied as is.
 func renderInit(v initView) ([]scaffoldFile, error) {
+	if v.Nixpkgs == "" {
+		v.Nixpkgs, _ = nixpkgsRef(defaultChannel())
+	}
 	notes := map[string]string{
 		"estate.toml":                     "the estate: name and the operator keys, then [source], [mesh], [acme], the hubs",
 		"README.md":                       "the estate's README: the layout, the first fort",
@@ -365,7 +393,7 @@ func renderInit(v initView) ([]scaffoldFile, error) {
 		".gitignore":                      "",
 		".sops.yaml":                      "the flux rules: provisioning/, the shared infrastructure rule (+ fort-managed cluster recipients)",
 		"nixos/.sops.yaml":                "the per-host rules: the catch-all; fort mint adds a block per fort",
-		"nixos/flake.nix":                 "the estate flake: " + v.Forts + " as inputs.forts, hosts auto-discovered",
+		"nixos/flake.nix":                 "the estate flake: " + v.Forts + " as inputs.forts, nixpkgs at " + v.Nixpkgs + " with forts following it, hosts auto-discovered",
 		"nixos/certs/README.md":           "where the lab CA goes",
 		"mesh/peers.json":                 "empty; fort mint adds the first peer",
 		"provisioning/README.md":          "what secrets.yaml holds",

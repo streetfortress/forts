@@ -1,7 +1,7 @@
 # fort estate init — create an estate
 
 ```
-fort estate init [estate.toml] --forts <flake url> [--name <estate>] [--repo <git url>] [--admin <age1…> …] [--operator-key <"ssh-ed25519 … <device>"> …] [--known-hosts <line>] [--acme-email <mailbox>] [--mesh <cidr>] [--interface <name>] [--zone <name>] [--hub <role>=<fort>@<estate git url> … [--forge-name <name>]]
+fort estate init [estate.toml] [--forts <flake url>] [--nixpkgs <channel>] [--name <estate>] [--repo <git url>] [--admin <age1…> …] [--operator-key <"ssh-ed25519 … <device>"> …] [--known-hosts <line>] [--acme-email <mailbox>] [--mesh <cidr>] [--interface <name>] [--zone <name>] [--hub <role>=<fort>@<estate git url> … [--forge-name <name>]]
 ```
 
 `init` renders, into the root of a git checkout, the files every other
@@ -11,12 +11,23 @@ pure render: no secrets, no network, nothing overwritten — a re-run keeps
 every file that exists.
 
 **Write `estate.toml` first.** The file is an input. Write it, then run
-`fort estate init --forts <flake url>` in the checkout. With no file
+`fort estate init` in the checkout. With no file
 argument, init reads the `estate.toml` at the root of the checkout when
 it exists. The
 verb reads the name, `[source]`, `[mesh]`, `[acme]`, the hubs and the
 operator keys from the file. A flag beside the file overrides the value
-of the file. `--forts` is not a key of `estate.toml`, so it stays a flag.
+of the file. `--forts` and `--nixpkgs` are not keys of `estate.toml`, so
+they stay flags; both have a default (below).
+
+**The bootstrap command.** The CLI comes from the framework's own flake,
+and the floating tag `latest` names its newest release:
+
+```sh
+nix run github:streetfortress/forts/latest#fort -- estate init
+```
+
+The estate that command writes pins the release by its fixed tag, never
+`latest` ([release.md](release.md), "The bump").
 
 **The admin recipient.** With no `--admin`, init reads the first age key
 of the file that sops reads: `$SOPS_AGE_KEY_FILE`, else
@@ -42,8 +53,9 @@ The report that init prints lists the paths only, to fit a narrow terminal. The 
 ● .sops.yaml                      the flux rules: provisioning/, the shared infrastructure rule,
                                   the `# fort-managed` marker fort mint appends cluster recipients under
 ● nixos/.sops.yaml                the per-host rules: the catch-all with the admins; mint adds a block per fort above it
-● nixos/flake.nix                 the estate flake: sfi/forts as inputs.forts, nixpkgs and sops-nix following it,
-                                  hosts auto-discovered under hosts/, an image package per host, fort re-exported
+● nixos/flake.nix                 the estate flake: sfi/forts as inputs.forts, nixpkgs at the estate's channel with
+                                  forts following it, sops-nix following forts, hosts auto-discovered under hosts/,
+                                  an image package per host, fort re-exported
 ● nixos/certs/README.md           where the lab CA goes
 ● mesh/peers.json                 empty; mint adds the first peer
 ● provisioning/README.md          what secrets.yaml holds
@@ -164,8 +176,28 @@ forge with a public name is the whole declaration: no `[hubs.forge]`, no
 mesh pin, no lab CA — `tests/github-estate` is that estate. A
 fort-hosted forge is `[hubs.forge]` ([hub.md](hub.md)).
 
-`--forts` is required: the framework's flake URL the estate pins, at a
-release tag. `--known-hosts` is the forge's SSH host key as one
+`--forts` is the framework's flake URL the estate pins, at a release
+tag: `github:streetfortress/forts/v0.1.0`, or
+`git+https://<forge>/<owner>/forts?ref=refs/tags/v0.1.0` on a private
+forge. With no flag, init reads the newest release off
+`github.com/streetfortress/forts` with one `git ls-remote` — the
+floating tag `latest` names the commit, and the `vX.Y.Z` tag at that
+commit is what init writes — and prints the URL it took. That lookup is
+the one network call init makes; `--forts` is the way around it, and the
+error names the flag when the lookup fails.
+
+`--nixpkgs` is the NixOS channel the estate's hosts build against: a
+stable release (`26.11`) or `unstable`. The estate pins it in
+`nixos/flake.nix` and the framework follows it, so the estate's own
+Renovate moves nixpkgs and a forts bump never does
+([release.md](release.md), "The channel"). The default is the current
+stable, and a channel the release is not tested on is refused by name,
+with the supported set in the message. An estate moves channels later by
+an edit to `nixpkgs.url` and a lock refresh, staging first; a move from
+`unstable` to the current stable can carry k3s *down*, which Kubernetes
+does not support, so an estate on unstable waits for the next stable.
+
+`--known-hosts` is the forge's SSH host key as one
 known_hosts line (`ssh-keyscan -p <port> <forge>` prints it); the
 framework ships none (forts#139), so on the ssh route a fort of an
 estate that names none does not evaluate, and `fort check --all` says

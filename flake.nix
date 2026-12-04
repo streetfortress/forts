@@ -2,6 +2,10 @@
   description = "forts — the framework under an SFI estate: the NixOS modules a fort is made of, the fort CLI, the chart templates";
 
   inputs = {
+    # The development and test pin, and not a promise to any estate: an
+    # estate pins its own nixpkgs and this input follows it
+    # (docs/reference/release.md, "The channel"). The branch is the first
+    # channel of cmd/fort/channels; tests/eval-channels.sh checks that.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # The modules declare sops secrets (a host's secrets.nix, the mesh key,
     # the k3s token): sops-nix is the framework's dependency, and an

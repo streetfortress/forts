@@ -47,9 +47,9 @@ fort --version
 
 - The package also installs the zsh and bash completions.
 
-- To try it first without an install: `nix run github:streetfortress/forts#fort -- --version`.
+- To try it first without an install: `nix run github:streetfortress/forts/latest#fort -- --version`. The floating tag `latest` is the newest release; `main` is development.
 
-- To pin a release, use `github:streetfortress/forts/v0.0.6#fort`.
+- To pin a release, use `github:streetfortress/forts/v0.1.0#fort`. An estate always pins a fixed tag ([docs/reference/release.md](reference/release.md)).
 
 ## Configuration
 

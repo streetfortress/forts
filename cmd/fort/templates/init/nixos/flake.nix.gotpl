@@ -7,10 +7,14 @@
     # check` reports drift. Develop against a local checkout with
     # `--override-input forts path:../forts`.
     forts.url = "{{ .Forts }}";
-    # nixpkgs and sops-nix are the framework's pins: one nixpkgs for the
-    # modules and the hosts, so a fort builds against what the framework
-    # was tested on.
-    nixpkgs.follows = "forts/nixpkgs";
+    # The estate pins nixpkgs: the NixOS channel its hosts build against,
+    # chosen at init (--nixpkgs) and moved by the estate's own PR. The
+    # framework follows it, so one nixpkgs serves the modules and the
+    # hosts; a release names the channels it is tested on
+    # (docs/reference/release.md, "The channel").
+    nixpkgs.url = "github:NixOS/nixpkgs/{{ .Nixpkgs }}";
+    forts.inputs.nixpkgs.follows = "nixpkgs";
+    # sops-nix is the framework's dependency: follow its pin.
     sops-nix.follows = "forts/sops-nix";
   };
 

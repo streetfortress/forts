@@ -13,6 +13,10 @@
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 fort=${FORT:-$(nix build --no-link --print-out-paths "$repo#fort")/bin/fort}
+# The estate pins its own nixpkgs (forts#320) and would lock the channel's
+# tip; this test is about the composition, not the tip, so the estate's
+# nixpkgs is overridden to the commit this checkout's lock holds.
+nixpkgs_rev=$(nix eval --impure --raw --expr "(builtins.fromJSON (builtins.readFile $repo/flake.lock)).nodes.nixpkgs.locked.rev")
 
 init_and_eval() {
   local route=$1; shift
@@ -39,11 +43,11 @@ init_and_eval() {
   git add -A
   git -c user.email=t@t -c user.name=t commit -qm "init + plain-fort"
   echo "== lock against $repo ($route route)"
-  nix flake lock ./nixos --override-input forts "path:$repo"
+  nix flake lock ./nixos --override-input forts "path:$repo" --override-input nixpkgs "github:NixOS/nixpkgs/$nixpkgs_rev"
   echo "== eval plain-fort ($route route)"
-  nix eval --raw ./nixos#nixosConfigurations.plain-fort.config.system.build.toplevel.drvPath --override-input forts "path:$repo"
+  nix eval --raw ./nixos#nixosConfigurations.plain-fort.config.system.build.toplevel.drvPath --override-input forts "path:$repo" --override-input nixpkgs "github:NixOS/nixpkgs/$nixpkgs_rev"
   echo
-  echo "== the route the host evaluates with: $(nix eval --raw ./nixos#nixosConfigurations.plain-fort.config.sfi.estate.authRoute --override-input forts "path:$repo")"
+  echo "== the route the host evaluates with: $(nix eval --raw ./nixos#nixosConfigurations.plain-fort.config.sfi.estate.authRoute --override-input forts "path:$repo" --override-input nixpkgs "github:NixOS/nixpkgs/$nixpkgs_rev")"
 }
 
 init_and_eval ssh --repo ssh://git@gitea.zen.lofi:30022/sfi/test-estate \

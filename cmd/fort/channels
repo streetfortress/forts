@@ -1,0 +1,8 @@
+# The nixpkgs channels this release is tested on (docs/reference/release.md,
+# "The channel"). One per line, as `fort estate init --nixpkgs` spells it:
+# a NixOS stable release (26.11) or unstable. The first is the default an
+# estate gets, and the pin of flake.nix; tests/eval-channels.sh evaluates
+# the fixture hosts against every other one, and checks that the two agree.
+# A channel leaves this file only at a release that names the removal.
+26.11
+unstable

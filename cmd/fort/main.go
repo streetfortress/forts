@@ -103,9 +103,10 @@ func usage() {
   --version
 	  Display version information about the fort cli and associated flake
 
-  estate init [estate.toml] --forts <flake url> [--name <estate>] [--repo <git url>] [--admin <age1…>] [--hub <role>=<fort>@<estate git url> …]
+  estate init [estate.toml] [--forts <flake url>] [--nixpkgs <channel>] [--name <estate>] [--repo <git url>] [--admin <age1…>] [--hub <role>=<fort>@<estate git url> …]
       Create an estate: render the files and directory structure expected by forts.
       Reads ./estate.toml when it exists, and the admin from your sops age key file.
+      Pins the latest forts release and the current NixOS stable unless told otherwise.
       See docs/reference/init.md for more information.
 
   scaffold <fort | forts/<fort>.toml>

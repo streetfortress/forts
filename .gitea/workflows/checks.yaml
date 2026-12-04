@@ -75,6 +75,13 @@ jobs:
           nix eval --raw .#nixosConfigurations.public-fort.config.system.build.toplevel.drvPath
           nix build --no-link --print-out-paths .#fort
 
+      - name: The fixture hosts evaluate against every supported channel
+        # docs/reference/release.md, "The channel": an estate pins its own
+        # nixpkgs and forts follows it, so a release promises the set in
+        # cmd/fort/channels. The step above covers the first (the pin);
+        # this evaluates the rest at their branch tips (forts#320).
+        run: tests/eval-channels.sh
+
       - name: sshd refuses a password on both of its paths
         # The rendered config, not the option. NixOS defaults
         # KbdInteractiveAuthentication to yes and UsePAM to yes, and PAM

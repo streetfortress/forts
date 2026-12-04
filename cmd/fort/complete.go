@@ -111,6 +111,7 @@ var completions = map[string]verbSpec{
 		{name: "interface", kind: opaque},
 		{name: "zone", kind: opaque},
 		{name: "forts", kind: opaque},
+		{name: "nixpkgs", kind: closed, values: words(channels()...)},
 		{name: "known-hosts", kind: opaque},
 		{name: "acme-email", kind: opaque},
 		{name: "admin", kind: opaque},
