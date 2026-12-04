@@ -1,6 +1,6 @@
 # Releases — what a tag promises an estate
 
-A release of sfi/forts is **the flake at a tag**: `v0.0.1` is one commit,
+A release of sfi/forts is **the flake at a tag**: `v0.1.0` is one commit,
 and that commit is the modules, the `fort` CLI, the init templates and
 the lock they were tested with, together. There is no version anywhere
 else — no file to bump, no per-component number (the rule is lockstep
@@ -8,23 +8,26 @@ artifact versioning: one repo, one product, one tag). An estate reaches
 a release through its lock: `nixos/flake.nix` names the tag,
 
 ```nix
-forts.url = "git+https://forge.example/sfi/forts?ref=refs/tags/v0.0.1";
-nixpkgs.follows = "forts/nixpkgs";
+forts.url = "github:streetfortress/forts/v0.1.0";
+forts.inputs.nixpkgs.follows = "nixpkgs";
+nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 sops-nix.follows = "forts/sops-nix";
 ```
 
-and `nixos/flake.lock` records the commit it resolved to. Everything
-below is about what an estate may rely on when that line moves from one
-tag to the next, and what it has to do by hand.
+(an estate on a private forge spells the first line
+`git+https://<forge>/<owner>/forts?ref=refs/tags/v0.1.0`), and
+`nixos/flake.lock` records the commit it resolved to. Everything below is
+about what an estate may rely on when that line moves from one tag to
+the next, and what it has to do by hand.
 
 The tags `v0.0.1`–`v0.0.14` (2026-10-14 to 2026-11-26) are pre-releases
 on gitea so that a bump had a name while `main` pinned `nixos-unstable`.
-There is no `v0.1`: the semver plan is abandoned (#220). A release line
-is named after the NixOS stable release it pins — the model Clan
-(clan.lol) uses — and the first line is **26.11**, cut as `v26.11.0`
-in December 2026, after NixOS 26.11 shipped. For the time being the
-framework follows the latest NixOS release and cuts a new line only
-when the situation requires it.
+`v26.11.0` (2026-12-03) is one tag under a scheme that named a release
+after the NixOS channel it pinned (#220, the model Clan uses); the
+scheme was reversed the next day (#319) and that tag is removed once the
+estates have left it. The first semver release is **`v0.1.0`**. The
+version is semver and it describes the forts contract, not NixOS: the
+NixOS channel is the estate's own pin (below).
 
 ## The contract
 
@@ -43,76 +46,88 @@ Every change to one of these surfaces is named in the release note:
   into a finding (below).
 - **The schemas:** `estate.toml`, `forts/<name>.toml`, and what a
   chart's `forts.contract.yaml` and an app dir's `forts.inventory.yaml` may say.
-- **The channel:** the nixpkgs branch the framework pins (below).
+- **The channels:** the set of nixpkgs channels the release is tested
+  on (below). Dropping one from the set is a contract change.
 
 Outside the promise: the rendered files. An estate owns them from the
 commit `fort estate init` or `fort scaffold` wrote them (next section).
 
-A tag is `v<line>.<patch>`: `v26.11.0` is the first release of the
-26.11 line, `v26.11.1` the first patch on it. A **patch** changes no
-surface above, and an estate may take it blind. A **line switch**
-(`v26.11.x` → `v27.05.0`) is the only place a breaking change may land —
-and it always moves the channel; the release note says what changed,
-and the bump PR's gate says where (below).
+A tag is `vMAJOR.MINOR.PATCH`. **While the major is 0**, a **minor**
+(`v0.1.0` → `v0.2.0`) may change a surface above, and the release note
+names each change; a **patch** (`v0.1.0` → `v0.1.1`) changes no surface,
+and an estate may take it blind. **From 1.0** the breaking digit moves
+left: a major may break, a minor adds and never removes, a patch fixes.
+The 1.0 tag is cut when the surfaces have stopped moving, not on a date.
 
 ## Two kinds of tag
 
-**A patch tag: the lock moved, the contract did not.** Renovate on
-sfi/forts bumps `flake.lock` — nixpkgs, sops-nix — CI passes (the module
-outputs evaluate, an init estate evaluates against the checkout, the
-host tests run), and a tag follows. Nothing in the modules, the CLI or the templates changed, and
-the release note is the input diff. An estate's bump PR for a patch tag
-carries no hand edit; its gate passing is the whole review, and an
-estate may let Renovate merge it.
+**A patch tag: a fix, and no surface moved.** The CLI fixed a verb, a
+module fixed a default, Renovate on sfi/forts bumped `flake.lock`
+(sops-nix, and the framework's own test pin of nixpkgs — the estate's
+hosts build against the estate's pin, not this one), CI passed (the
+module outputs evaluate against every channel in the set, an init
+estate evaluates against the checkout, the host tests run), and a tag
+follows. The release note is the commit subjects. An estate's bump PR
+for a patch tag carries no hand edit; its gate passing is the whole
+review, and an estate may let Renovate merge it.
 
-**A line switch: the channel moved, and a contract surface may have.**
-A person cuts it, on NixOS's cadence (May and November). The release
-note lists the hand edits, by surface, and what `fort check` will say
-about each one before the edit is made — the two halves of "a
-structural fix" below.
+**A minor tag: a contract surface moved.** A person cuts it. The
+release note lists the hand edits, by surface, and what `fort check`
+will say about each one before the edit is made — the two halves of "a
+structural fix" below. (From 1.0 that description is the major tag's;
+a minor is then additive, and an estate takes it after a read.)
 
-One maintainer supports **one line at a time**, plus the overlap window
-NixOS itself keeps (about one month after a release, until the old
-channel's end of life). In that window a critical fix for the old line
-may get one more patch tag, cut from a short-lived branch off its last
-tag; outside it there are no parallel lines, no backports, and the fix
-is the bump.
+One maintainer supports **the latest release**. A critical fix for the
+previous minor may get one more patch tag, cut from a short-lived
+branch off its last tag, while an estate is mid-bump; outside that
+there are no parallel lines, no backports, and the fix is the bump.
 
 Tags are immutable: a broken release gets the next number, never a
 re-tag. Small and often: a tag's suspect surface is everything in it.
+The one tag ever removed is `v26.11.0` (above), a mis-step taken back
+before anyone outside the estates had pinned it.
 
-## The channel: nixpkgs follows forts
+## The channel: the estate pins nixpkgs
 
-An estate's hosts build against the framework's nixpkgs — the template
-sets `nixpkgs.follows = "forts/nixpkgs"`, so one nixpkgs serves the
-modules and the hosts, and a fort builds against what the framework was
-tested on. The consequence is the one to design for: **the OS lifecycle
-of a fort is the forts pin.** An estate cannot take a package update
-without a forts bump, and every forts bump carries one. The framework is
-the distro channel for a fort, and that is a promise the framework has
-to keep — the patch-tag cadence above is how. A security fix in nixpkgs
-reaches an estate exactly as fast as the next patch tag.
+An estate's hosts build against the nixpkgs the estate names: the
+template sets `nixpkgs.url` to a NixOS channel and points the
+framework's input at it, `forts.inputs.nixpkgs.follows = "nixpkgs"`, so
+one nixpkgs serves the modules and the hosts and the estate chooses
+which. `fort estate init --nixpkgs 26.11` (or `unstable`) writes the
+line (#320); the default is the current NixOS stable. The consequence
+is the one to design for: **the OS lifecycle of a fort is the estate's
+own pin.** The estate's Renovate moves `nixos/flake.lock` and a nixpkgs
+security fix reaches a fort on the estate's cadence, not the
+framework's. A forts bump carries no nixpkgs move, and a nixpkgs bump
+needs no forts tag.
 
-The branch is the line's NixOS stable release: every tag of the 26.11
-line pins `nixos-26.11`, and the line switch is the commit that moves
-`flake.nix` to the next branch. (The `v0.0.x` pre-releases pinned
-`nixos-unstable`.) The channel is a contract surface: only a line
-switch moves it, and the release note names the move.
+What the framework promises in return is **the set of channels a
+release is tested on**: the current NixOS stable and `nixos-unstable`,
+two at a time. CI evaluates the fixture hosts against each one, the
+release note names the set, and `fort check` warns when the estate's
+channel is outside it (#322). A module that needs an option one channel
+does not have yet guards it. The framework's own `flake.nix` keeps a
+nixpkgs pin, but that pin is the development and test pin and not a
+promise to any estate. Removing a channel from the set is a contract
+change (a minor at 0.x, a major from 1.0), and the release note says
+which channel and why.
 
-The first line is 26.11, not 26.05, on purpose. In October 2026 the
-unstable pin already carried k3s 1.36 and nixos-26.05 carries 1.35 — a
-switch would have downgraded k3s on live forts, and Kubernetes does not
-support a minor-version downgrade. 26.05 also reaches end of life
-2026-12-31. The first stable line is the first one the unstable pin can
-roll into without a downgrade.
+The channel switch is the estate's PR, on the estate's clock:
+`nixos-26.11` → `nixos-27.05` is an edit to `nixpkgs.url` and a lock
+refresh, and it rolls out like a forts bump (below), staging first.
+One caveat is the estate's to weigh. A move from `nixos-unstable` to a
+stable channel can carry a package *down* — in October 2026 unstable
+had k3s 1.36 and nixos-26.05 had 1.35, and Kubernetes does not support
+a minor-version downgrade — so an estate on unstable moves to the next
+stable, never to the current one, and reads the k3s version on both
+sides first.
 
-The escape hatch, for an estate that must move nixpkgs on its own clock:
-drop the `follows` line and pin `nixpkgs.url` directly. The modules
-evaluate against whatever nixpkgs the host has, so this works, with one
-caveat the estate takes on: the framework tests against its own pin
-only, and a module may use an option the estate's nixpkgs does not have
-yet. `fort check` does not look at the lock's shape; the release note
-is where a nixpkgs floor would be named.
+Estates created before `v0.1.0` carry `nixpkgs.follows = "forts/nixpkgs"`,
+the inverse of the lines above. Such an estate still evaluates — the
+framework keeps a pin — but its channel then moves with the framework's
+test pin, which is not a promise. `fort check` names the two lines to
+write instead (#322), and the first bump PR after that rule lands is
+where the estate flips them.
 
 ## Templates are bootstrap only
 
@@ -167,16 +182,20 @@ path 1.
 
 ```
 # in the estate
-sed -i 's|refs/tags/v26.11.0|refs/tags/v26.11.1|' nixos/flake.nix
-nix flake lock ./nixos          # the lock follows the ref: forts, and nixpkgs + sops-nix through it
-git checkout -b forts-v26.11.1 && git commit -am 'Pin sfi/forts v26.11.1' && git push
+sed -i 's|forts/v0.1.0|forts/v0.1.1|' nixos/flake.nix
+nix flake lock ./nixos          # the lock follows the ref: forts, and sops-nix through it
+git checkout -b forts-v0.1.1 && git commit -am 'Pin sfi/forts v0.1.1' && git push
 # open the PR; read the gate; make the edits it names and the release note lists
 ```
 
 Renovate can open that PR (#126): with a tag in `forts.url` the lock does
 not move on `nix flake update`, so the bump is an edit to `flake.nix` —
-a regex manager over the ref with the git-tags datasource — followed by
-a lock refresh. The same PR carries the nixpkgs move, by construction.
+a regex manager over the ref with the git-tags datasource and semver
+versioning — followed by a lock refresh. Semver is what lets the estate
+say it in `renovate.json`: a patch update automerges on a green gate, a
+minor waits for a person to read the note. The nixpkgs bump is a
+separate Renovate PR from the lock-file manager, on the estate's own
+schedule.
 
 `fort --version` says where an estate stands. The binary knows the
 commit it was built from (the flake stamps it; a flake's `self` has no
@@ -185,23 +204,28 @@ the verb joins the two:
 
 ```
 $ fort --version
-⛫ fort v0.0.1 at eef09bc
+⛫ fort v0.1.0 at eef09bc
 ```
 
-and, when the binary is not the pin's build, names the binary's rev and
-the pin on separate lines — a checkout, an
+(#323 adds the estate's nixpkgs channel to that line, read from the same
+lock) and, when the binary is not the pin's build, names the binary's
+rev and the pin on separate lines — a checkout, an
 `--override-input`, a profile installed from another estate's lock:
 
 ```
 $ fort --version
 ⛫ fort 3668784 (this binary)
-  the estate pins v0.0.10 at f5bc145
+  the estate pins v0.1.0 at f5bc145
   this binary is not the pin's build — …
 ```
 
 On
 an estate whose `forts.url` names a branch it says so: a branch is not a
-release, and such an estate has no release note to read.
+release, and such an estate has no release note to read. The floating
+tag `latest` on the forge is for the bootstrap command only —
+`nix run github:streetfortress/forts/latest#fort -- estate init` (#321)
+writes a fixed tag into the new estate — and an estate that pins
+`latest` gets the same warning.
 
 ## The rollout: the estate takes a tag at once
 
@@ -217,12 +241,14 @@ built against (a hub whose running peer set silently fell behind its
 `peers.json`), and "which forts have taken the bump" has one answer:
 all of them, or the alert names the one that did not.
 
-The first line switch, `v26.11.0` on sfi/staging (2026-12-03), is the
-shape of it: two forts, the merge at 23:36:42 UTC, the first gate fired
-27 seconds later, and both forts had switched by 23:41:19. The three
-and a half minutes in between were the fetch of eight weeks of nixpkgs,
-not the switch. The timer's 15-second jitter spreads the forge's
-ls-remotes; against a fetch that long it stages nothing.
+The bump to `v26.11.0` on sfi/staging (2026-12-03), the first that moved
+nixpkgs from unstable to a stable channel, is the shape of it: two
+forts, the merge at 23:36:42 UTC, the first gate fired 27 seconds
+later, and both forts had switched by 23:41:19. The three and a half
+minutes in between were the fetch of eight weeks of nixpkgs, not the
+switch. The timer's 15-second jitter spreads the forge's ls-remotes;
+against a fetch that long it stages nothing. A channel switch the
+estate makes on its own (above) has the same shape.
 
 What holds the blast radius is not ordering but the switch itself and
 the way back:
@@ -278,6 +304,10 @@ shape is recorded here so that the ask is a small one.
 - **Rollout rings, a per-fort hold, a canary pin** (#221). See "The
   rollout": the staged rollout is between estates, and the hold is
   `nixos-rollback`'s pin.
-- **A compatibility matrix.** Lockstep makes the tag the statement:
-  the modules, the CLI and the templates at one tag were tested together,
-  and that is all a tag claims.
+- **A version file.** The tag is the version; `fort estate init` finds
+  the latest one with `git ls-remote` (#321), and the binary stamps the
+  commit. A file to bump would be a second place for the same fact.
+- **A compatibility matrix beyond the channel set.** Lockstep makes the
+  tag the statement: the modules, the CLI and the templates at one tag
+  were tested together, against the channels the note names, and that
+  is all a tag claims.

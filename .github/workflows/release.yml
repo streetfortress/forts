@@ -8,8 +8,8 @@
 # its page: the GitHub Release, whose generated body is the commit
 # subjects since the previous tag.
 #
-# The generated body is the whole note for a patch tag (the lock moved,
-# the contract did not). A minor tag's note names the contract changes
+# The generated body is the whole note for a patch tag (a fix, and no
+# contract surface moved). A minor tag's note names the contract changes
 # and the hand edits, by surface (docs/release.md, "Two kinds of tag") —
 # the person who cut the tag writes that part onto the Release after this
 # workflow creates it. The workflow never knows which kind it has, so it
