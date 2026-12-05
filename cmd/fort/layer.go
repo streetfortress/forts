@@ -749,7 +749,7 @@ func layerFindings(root string) []finding {
 	if len(names) == 0 {
 		return []finding{{"info", "layers", "none"}}
 	}
-	out := []finding{{"info", "layers", strings.Join(names, ", ") + "(fort <layer> check --all)"}}
+	out := []finding{{"info", "layers", strings.Join(names, ", ")}}
 	// The one seam a layer has into the read-only ops identity (#169):
 	// the aggregated role in the estate's ops-readonly.yaml. init never
 	// rewrites that file, so an estate rendered before the seam adds the

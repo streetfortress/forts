@@ -50,7 +50,7 @@ func channelFindings(root string) []finding {
 		}
 	}
 	if supported {
-		out = append(out, finding{"info", "nixpkgs", p.nixpkgs + " — the estate's pin; this release is tested on it"})
+		out = append(out, finding{"info", "nixpkgs", p.nixpkgs})
 	} else {
 		out = append(out, finding{"warning", "nixos/flake.nix", fmt.Sprintf("nixpkgs is %s — this release is tested on %s %s; a module may read an option that channel does not have, and the release note names no floor for it", p.nixpkgs, strings.Join(tested, " and "), where)})
 	}

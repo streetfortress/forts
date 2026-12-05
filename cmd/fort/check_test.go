@@ -87,15 +87,14 @@ func TestOperatorFindings(t *testing.T) {
 }
 
 // The forge kind (forts#1): derived from the host of repo, or declared;
-// two info lines — the repo and the forge — and the forge line names
-// the API and the token the two verbs use.
+// one info line, the repo, on every route (forts#329).
 func TestSourceFindings(t *testing.T) {
 	fs := sourceFindings(estate.Estate{Source: estate.Source{Repo: "ssh://git@github.com/acme/estate"}})
-	if len(fs) != 2 || fs[0].level != "info" || fs[0].dir != "repo" || fs[1].level != "info" || fs[1].dir != "forge" || !strings.Contains(fs[1].msg, "github — ssh") || !strings.Contains(fs[1].msg, "https://api.github.com") || !strings.Contains(fs[1].msg, "github-token") {
+	if len(fs) != 1 || fs[0].level != "info" || fs[0].dir != "repo" {
 		t.Errorf("github: %+v", fs)
 	}
 	fs = sourceFindings(estate.Estate{Source: estate.Source{Repo: "ssh://git@forge.example:30022/acme/estate", Forge: "gitea"}})
-	if len(fs) != 2 || fs[1].level != "info" || !strings.Contains(fs[1].msg, "gitea — ssh") || !strings.Contains(fs[1].msg, "https://forge.example/api/v1") || !strings.Contains(fs[1].msg, "gitea-token") {
+	if len(fs) != 1 || fs[0].dir != "repo" {
 		t.Errorf("gitea: %+v", fs)
 	}
 	if fs = sourceFindings(estate.Estate{Source: estate.Source{Repo: "ssh://forge.example/"}}); len(fs) != 1 || fs[0].level != "error" {
@@ -126,20 +125,15 @@ func TestKnownHostsFindings(t *testing.T) {
 	}
 }
 
-// The source finding on the anonymous route (forts#167): the kind is
-// still named, the route is named, and the line says no deploy key is
-// registered and no token read.
+// The source finding on the anonymous route (forts#167, #329): the
+// repo line only, as on the ssh route.
 func TestSourceFindingsAnonymous(t *testing.T) {
 	fs := sourceFindings(estate.Estate{Source: estate.Source{Repo: "https://github.com/acme/estate"}})
-	if len(fs) != 2 || fs[0].level != "info" || fs[0].msg != "https://github.com/acme/estate.git" || !strings.Contains(fs[1].msg, "github — anonymous https") || !strings.Contains(fs[1].msg, "no github-token") || strings.Contains(fs[1].msg, "api.github.com") {
+	if len(fs) != 1 || fs[0].level != "info" || fs[0].msg != "https://github.com/acme/estate.git" {
 		t.Errorf("anonymous github: %+v", fs)
 	}
-	fs = sourceFindings(estate.Estate{Source: estate.Source{Repo: "https://forge.example/acme/estate", Auth: "none"}})
-	if len(fs) != 2 || !strings.Contains(fs[1].msg, "gitea — anonymous https") || !strings.Contains(fs[1].msg, "no gitea-token") {
-		t.Errorf("anonymous gitea, declared: %+v", fs)
-	}
 	fs = sourceFindings(estate.Estate{Source: estate.Source{Repo: "ssh://git@github.com/acme/estate", Auth: "ssh"}})
-	if len(fs) != 2 || !strings.Contains(fs[1].msg, "github — ssh") || !strings.Contains(fs[1].msg, "https://api.github.com") {
+	if len(fs) != 1 {
 		t.Errorf("ssh, declared: %+v", fs)
 	}
 }

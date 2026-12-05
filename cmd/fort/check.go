@@ -416,31 +416,16 @@ func knownHostsFindings(est estate.Estate) []finding {
 	return []finding{{"ok", estate.Path, "known_hosts pins the forge's host key (" + strings.Fields(est.Source.KnownHosts)[0] + ")"}}
 }
 
-// sourceFindings (forts#1, #167): the forge's kind — declared in
-// [source] forge, else derived from the host of repo — and the clone
-// route — declared in [source] auth, else derived from the scheme of
-// repo — and so which API fort mint and fort destroy speak and which
-// token they read, or that they speak none. An estate with no
-// [hubs.forge] on a forge the core knows only as a hosted one (github)
-// is tier one: the gate names the token before the first mint asks for
-// it. On the anonymous route the line says what the estate does
-// without: no deploy key, no token, no host key. Two facts, not checks
-// — the one failure here is a repo the estate cannot parse a forge from.
+// sourceFindings (forts#1, #167, #329): the repo the estate clones, as
+// one info line. The forge kind and the clone route print nothing: the
+// repo line shows both. The one failure here is a repo the estate
+// cannot parse a forge from.
 func sourceFindings(est estate.Estate) []finding {
-	host, _, _, err := est.Forge()
+	_, _, _, err := est.Forge()
 	if err != nil {
 		return []finding{{"error", estate.Path, err.Error()}}
 	}
-	kind := est.ForgeKind()
-	repo := finding{"info", "repo", est.RepoGit()}
-	if est.Anonymous() {
-		return []finding{repo, {"info", "forge", fmt.Sprintf("%s — anonymous https: no deploy key, no %s", kind, forgeTokenKey(kind))}}
-	}
-	api := "https://" + host + "/api/v1"
-	if kind == estate.ForgeGitHub {
-		api = "https://api.github.com"
-	}
-	return []finding{repo, {"info", "forge", fmt.Sprintf("%s — ssh: mint registers the deploy key via %s (%s)", kind, api, forgeTokenKey(kind))}}
+	return []finding{{"info", "repo", est.RepoGit()}}
 }
 
 type checkOpts struct {
