@@ -2,19 +2,9 @@
   description = "{{ .Name }} — the NixOS configurations of its forts, built on sfi/forts";
 
   inputs = {
-    # The framework: the modules a fort is made of, and the fort CLI. Pin
-    # it in flake.lock; `nix flake update forts` is the update, `fort
-    # check` reports drift. Develop against a local checkout with
-    # `--override-input forts path:../forts`.
     forts.url = "{{ .Forts }}";
-    # The estate pins nixpkgs: the NixOS channel its hosts build against,
-    # chosen at init (--nixpkgs) and moved by the estate's own PR. The
-    # framework follows it, so one nixpkgs serves the modules and the
-    # hosts; a release names the channels it is tested on
-    # (docs/reference/release.md, "The channel").
     nixpkgs.url = "github:NixOS/nixpkgs/{{ .Nixpkgs }}";
     forts.inputs.nixpkgs.follows = "nixpkgs";
-    # sops-nix is the framework's dependency: follow its pin.
     sops-nix.follows = "forts/sops-nix";
   };
 
@@ -23,11 +13,6 @@
       lib = nixpkgs.lib;
       system = "x86_64-linux";
 
-      # Hosts are self-describing: each hosts/<name>/default.nix (rendered
-      # by `fort scaffold` from forts/<name>.toml) imports what it is —
-      # inputs.forts.nixosModules.*, its secrets.nix, a runtime module —
-      # and sets sfi.estate.root, so the module set here is uniform and
-      # a new host dir needs no edit here.
       hosts = lib.attrNames (lib.filterAttrs
         (name: type: type == "directory")
         (builtins.readDir ./hosts));
@@ -44,9 +29,6 @@
 
       configs = lib.genAttrs hosts mkHost;
 
-      # One image package per host, the variant chosen by the host's own
-      # sfi.platform (its runtime module): `fort image <host>` builds
-      # ./nixos#<host>-qcow, -linode or -baremetal.
       images = lib.listToAttrs (map (hostname:
         let
           cfg = configs.${hostname}.config;
@@ -60,17 +42,9 @@
           value = variant.image;
         }) hosts);
 
-      # The layers this estate installs (docs/layers.md): one line per
-      # role, written by `fort layer add` and removed by `fort layer
-      # remove` — the role's binary at the layer's own pin, so the gate
-      # runs `nix run ./nixos#fort-<role> -- check --all` and an operator
-      # has `fort <role> <verb>` from the same lock. Core reads nothing
-      # under layers/; this set is the whole of what the flake knows.
       layers = sys: {
       };
 
-      # The fort CLI at the framework's pin, on whatever machine runs it:
-      # `nix run ./nixos#fort -- check --all`.
       fortFor = lib.genAttrs (lib.attrNames forts.packages)
         (sys: { fort = forts.packages.${sys}.fort; } // layers sys);
     in {

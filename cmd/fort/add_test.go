@@ -329,16 +329,16 @@ func TestAddPinCount(t *testing.T) {
 // would otherwise swallow the entry and fail the build with `unknown
 // field "path"`.
 func TestAppendPatch(t *testing.T) {
-	out := appendPatch("resources:\n  - a\n", "# why\n", "p.yaml", "g", "v1", "K", "n", "ns")
-	if !strings.HasSuffix(out, "# why\npatches:\n  - path: p.yaml\n    target:\n      group: g\n      version: v1\n      kind: K\n      name: n\n      namespace: ns\n") {
+	out := appendPatch("resources:\n  - a\n", "p.yaml", "g", "v1", "K", "n", "ns")
+	if !strings.HasSuffix(out, "patches:\n  - path: p.yaml\n    target:\n      group: g\n      version: v1\n      kind: K\n      name: n\n      namespace: ns\n") {
 		t.Errorf("appendPatch (new block):\n%s", out)
 	}
-	out2 := appendPatch(out, "# why\n", "q.yaml", "g", "v1", "K", "n", "ns")
+	out2 := appendPatch(out, "q.yaml", "g", "v1", "K", "n", "ns")
 	if strings.Count(out2, "patches:") != 1 || !strings.Contains(out2, "  - path: q.yaml\n") {
 		t.Errorf("appendPatch (existing block):\n%s", out2)
 	}
 	trailing := "patches:\n  - path: p.yaml\n    target:\n      kind: K\n\n# the seed scripts\nconfigMapGenerator:\n  - name: g\n    files:\n      - s.sh\n"
-	out3 := appendPatch(trailing, "# why\n", "q.yaml", "g", "v1", "K", "n", "ns")
+	out3 := appendPatch(trailing, "q.yaml", "g", "v1", "K", "n", "ns")
 	if want := "patches:\n  - path: p.yaml\n    target:\n      kind: K\n  - path: q.yaml\n    target:\n      group: g\n      version: v1\n      kind: K\n      name: n\n      namespace: ns\n\n# the seed scripts\nconfigMapGenerator:\n  - name: g\n    files:\n      - s.sh\n"; out3 != want {
 		t.Errorf("appendPatch (list after patches:):\n%s", out3)
 	}

@@ -347,7 +347,7 @@ func TestRenderInitAnonymous(t *testing.T) {
 	if err != nil || !est.Anonymous() || est.Source.Auth != "" || est.Source.KnownHosts != "" {
 		t.Fatalf("estate.toml on the anonymous route: %+v %v\n%s", est.Source, err, toml)
 	}
-	if !strings.Contains(toml, `repo = "https://github.com/acme/test-estate"   # the anonymous route`) || strings.Contains(toml, "known_hosts =") {
+	if !strings.Contains(toml, "\nrepo = \"https://github.com/acme/test-estate\"\n") || strings.Contains(toml, "known_hosts =") {
 		t.Errorf("estate.toml:\n%s", toml)
 	}
 	// The ssh render keeps the commented known_hosts example.

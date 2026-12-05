@@ -1,6 +1,3 @@
-# https listener for moment-tally-website — appended to the Gateway by the patch
-# entry in kustomization.yaml. The hostname follows the fort's convention
-# <app>.<fort>.deployments.mesh; the certificate is certificate-moment-tally-website.yaml.
 - op: add
   path: /spec/listeners/-
   value:

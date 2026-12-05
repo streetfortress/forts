@@ -1,10 +1,3 @@
-# sfi-website — HelmRelease rendered by `fort add` from the chart's contract:
-# the Secret keys ride the sfi-website-env Secret, named by the contract's
-# `secret.values` path. Retry forever: the first install
-# races its providers (and a preview pin races the images) — never park
-# on a failed release waiting for an ops nudge. Refine in place after
-# add: replicas for the node shape, non-secret env as values (never in
-# the Secret — a values change rolls pods), app-specific knobs.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:

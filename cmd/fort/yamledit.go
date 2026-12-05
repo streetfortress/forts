@@ -121,12 +121,11 @@ func ensureClusterVar(text, key, value string) (string, error) {
 }
 
 // appendPatch adds a JSON6902 patch entry to a kustomization: inside
-// the existing patches: list, or as a new block (with its comment) at
-// the end. The entry goes inside the list, not at the end of the file:
+// the existing patches: list, or as a new block at the end. The entry goes inside the list, not at the end of the file:
 // appendBlock would put it under whatever block follows — `kustomize
 // build` then reads `path` as a field of a trailing configMapGenerator
 // and fails the whole apps layer with `unknown field "path"`.
-func appendPatch(text, comment, path, group, version, kind, name, namespace string) string {
+func appendPatch(text, path, group, version, kind, name, namespace string) string {
 	entry := fmt.Sprintf(`  - path: %s
     target:
       group: %s
@@ -138,7 +137,7 @@ func appendPatch(text, comment, path, group, version, kind, name, namespace stri
 	if out, err := insertIntoBlock(text, "patches", entry); err == nil {
 		return out
 	}
-	return appendBlock(text, comment+"patches:\n"+entry)
+	return appendBlock(text, "patches:\n"+entry)
 }
 
 // removeListItem deletes the `  - <item>` line of the top-level block
@@ -172,9 +171,9 @@ func removeListItem(text, key, item string) (string, error) {
 // removePatchEntry deletes the JSON6902 patch entry whose path is
 // <path> from the top-level patches: list — its `  - path:` line and
 // the deeper-indented lines beneath it — the inverse of appendPatch.
-// When the list is then empty, the patches: key goes too, with the
-// comment lines directly above it, so the file is the shape appendPatch
-// starts from (appendBlock re-adds both on the next listener).
+// When the list is then empty, the patches: key goes too, with any
+// comment lines directly above it (a render from before the templates
+// carried none), so the file is the shape appendPatch starts from.
 func removePatchEntry(text, path string) (string, error) {
 	lines := strings.Split(text, "\n")
 	start := -1

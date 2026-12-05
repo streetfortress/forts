@@ -1,7 +1,3 @@
-# gallery's chart as a single-chart OCI artifact (OCIRepository +
-# HelmRelease.chartRef, ref.tag pinned = chart version). Published by the
-# app repo's release workflow; Renovate's flux manager tracks ref.tag for
-# bump PRs.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:

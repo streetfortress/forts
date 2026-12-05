@@ -106,7 +106,7 @@ func linkViews(entry manifest.Host) []linkView {
 
 // linksImport is the import line a host with links carries, as the
 // host templates spell it (nixEnsureImport matches on the module alone).
-const linksImport = "inputs.forts.nixosModules.links       # on the mesh of another estate ([links.<name>] in the manifest)"
+const linksImport = "inputs.forts.nixosModules.links"
 
 // renderLinksBlock is the sfi.links.<name> block(s) for the host's
 // links, as the host templates render them — what `fort link add`

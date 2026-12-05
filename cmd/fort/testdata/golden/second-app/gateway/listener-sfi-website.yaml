@@ -1,6 +1,3 @@
-# https listener for sfi-website — appended to the Gateway by the patch
-# entry in kustomization.yaml. The hostname follows the fort's convention
-# <app>.<fort>.deployments.mesh; the certificate is certificate-sfi-website.yaml.
 - op: add
   path: /spec/listeners/-
   value:

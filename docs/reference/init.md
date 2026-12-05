@@ -40,7 +40,7 @@ place is a seed: init renders a new `estate.toml` from it.
 
 ## What it renders
 
-The report that init prints lists the paths only, to fit a narrow terminal. The notes below are for this page.
+The report that init prints lists the paths only, to fit a narrow terminal. The notes below are for this page. The files carry no commentary: [rendered-tree.md](rendered-tree.md) holds the reasons behind their shapes, and the lines the verbs read as anchors.
 
 ```
 ● estate.toml                     the estate: name and the operator keys (if given), then [source], [mesh] and

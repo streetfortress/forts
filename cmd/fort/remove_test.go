@@ -220,11 +220,11 @@ func TestRemoveListItemAndPatchEntry(t *testing.T) {
 	if _, err := removeListItem(list, "nope", "a"); err == nil {
 		t.Error("removeListItem: absent block must fail")
 	}
-	two := "resources:\n  - gateway.yaml\n" + gatewayPatchesComment + "patches:\n" +
+	two := "resources:\n  - gateway.yaml\npatches:\n" +
 		"  - path: listener-a.yaml\n    target:\n      kind: Gateway\n" +
 		"  - path: listener-b.yaml\n    target:\n      kind: Gateway\n"
 	one, err := removePatchEntry(two, "listener-a.yaml")
-	if err != nil || one != "resources:\n  - gateway.yaml\n"+gatewayPatchesComment+"patches:\n  - path: listener-b.yaml\n    target:\n      kind: Gateway\n" {
+	if err != nil || one != "resources:\n  - gateway.yaml\npatches:\n  - path: listener-b.yaml\n    target:\n      kind: Gateway\n" {
 		t.Errorf("removePatchEntry a: %q %v", one, err)
 	}
 	none, err := removePatchEntry(one, "listener-b.yaml")
@@ -238,7 +238,7 @@ func TestRemoveListItemAndPatchEntry(t *testing.T) {
 		t.Error("removePatchEntry: absent block must fail")
 	}
 	// The round trip: appendPatch on the emptied text re-adds the block.
-	back := appendPatch(none, gatewayPatchesComment, "listener-b.yaml", "g", "v1", "Gateway", "edge", "traefik")
+	back := appendPatch(none, "listener-b.yaml", "g", "v1", "Gateway", "edge", "traefik")
 	if removed, err := removePatchEntry(back, "listener-b.yaml"); err != nil || removed != none {
 		t.Errorf("round trip: %q %v", removed, err)
 	}

@@ -4,7 +4,5 @@ resources:
   - namespace.yaml
   - repository.yaml
   - release.yaml
-  # gallery-env, seeded by `fort seed` from forts.inventory.yaml.
-  # Listed-but-absent = the pre-merge kustomize guard.
   - secrets.sops.yaml
   - route.yaml

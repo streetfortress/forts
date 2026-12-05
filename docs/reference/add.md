@@ -48,8 +48,10 @@ local chart instead.
 
 ## What it renders
 
-The report for a chart with every block the core reads, on a cloud
-fort whose estate carries a CA:
+The files carry no commentary; the reasons behind their shapes are in
+[rendered-tree.md](rendered-tree.md), "The app dir". The report for a
+chart with every block the core reads, on a cloud fort whose estate
+carries a CA:
 
 ```
 flux/apps/cloud-fort/   (chart 0.3.0)

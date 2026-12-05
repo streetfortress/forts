@@ -44,9 +44,6 @@ func TestRenderScaffold(t *testing.T) {
 				t.Errorf("%s default.nix lacks the operator default %q", name, s)
 			}
 		}
-		if !strings.Contains(m["nixos/hosts/"+name+"/secrets.nix"], keyOpsPasswordHash) {
-			t.Errorf("%s secrets.nix does not name %s", name, keyOpsPasswordHash)
-		}
 	}
 	for _, s := range []string{"runtime-linode", "modules/interactive.nix", "modules/dotfiles.nix"} {
 		if strings.Contains(l, s) {
@@ -168,7 +165,7 @@ func TestRenderScaffold(t *testing.T) {
 	// when the manifest names one, everything else as the lab VM.
 	metal := byPath(render(t, "metal-fort", hosts["metal-fort"]))
 	m := metal["nixos/hosts/metal-fort/default.nix"]
-	for _, s := range append([]string{"inputs.forts.nixosModules.runtime-baremetal", "metal-fort-baremetal", `matchConfig.MACAddress = "f8:ce:72:02:05:07"`, `address = [ "10.0.0.97/24" ]`, "inputs.forts.nixosModules.hardened", "inputs.forts.nixosModules.ops-account", "inputs.forts.nixosModules.flux-bootstrap", "ops@10.1.0.97", `sfi.k3s.datastore = "sqlite";`, "zramSwap", "docs/baremetal.md"}, operatorDefaults...) {
+	for _, s := range append([]string{"inputs.forts.nixosModules.runtime-baremetal", `matchConfig.MACAddress = "f8:ce:72:02:05:07"`, `address = [ "10.0.0.97/24" ]`, "inputs.forts.nixosModules.hardened", "inputs.forts.nixosModules.ops-account", "inputs.forts.nixosModules.flux-bootstrap", `sfi.k3s.datastore = "sqlite";`, "zramSwap"}, operatorDefaults...) {
 		if !strings.Contains(m, s) {
 			t.Errorf("metal default.nix lacks %q", s)
 		}
@@ -277,7 +274,7 @@ func TestRenderScaffoldPlain(t *testing.T) {
 		m := byPath(files)
 		d := m["nixos/hosts/"+name+"/default.nix"]
 		plain[name] = d
-		for _, s := range append([]string{"inputs.forts.nixosModules.hardened", "inputs.forts.nixosModules.estate", "inputs.forts.nixosModules.metrics", "inputs.forts.nixosModules.lab-dns", "inputs.forts.nixosModules.ops-account", "inputs.forts.nixosModules.wireguard", "inputs.forts.nixosModules.auto-rebuild", `networking.hostName = "` + name + `"`, "zramSwap", "PLAIN FORT"}, operatorDefaults...) {
+		for _, s := range append([]string{"inputs.forts.nixosModules.hardened", "inputs.forts.nixosModules.estate", "inputs.forts.nixosModules.metrics", "inputs.forts.nixosModules.lab-dns", "inputs.forts.nixosModules.ops-account", "inputs.forts.nixosModules.wireguard", "inputs.forts.nixosModules.auto-rebuild", `networking.hostName = "` + name + `"`, "zramSwap"}, operatorDefaults...) {
 			if !strings.Contains(d, s) {
 				t.Errorf("%s default.nix lacks %q", name, s)
 			}
@@ -288,13 +285,13 @@ func TestRenderScaffoldPlain(t *testing.T) {
 			}
 		}
 		sec := m["nixos/hosts/"+name+"/secrets.nix"]
-		if !strings.Contains(sec, "secrets/"+name+".yaml") || !strings.Contains(sec, "secrets.wireguard-private-key") || !strings.Contains(sec, "No k3s-token") {
+		if !strings.Contains(sec, "secrets/"+name+".yaml") || !strings.Contains(sec, "secrets.wireguard-private-key") || strings.Contains(sec, "k3s-token") {
 			t.Errorf("%s secrets.nix wrong:\n%s", name, sec)
 		}
 	}
 	// The lab VM: the qcow runtime and the static LAN block.
 	lab := plain["plain-fort"]
-	for _, s := range []string{"inputs.forts.nixosModules.runtime-qemu", "plain-fort-qcow", "ops@10.1.0.96", `matchConfig.Name = "en*"`, `address = [ "10.0.0.96/24" ]`, "NoCloud cidata"} {
+	for _, s := range []string{"inputs.forts.nixosModules.runtime-qemu", `matchConfig.Name = "en*"`, `address = [ "10.0.0.96/24" ]`} {
 		if !strings.Contains(lab, s) {
 			t.Errorf("plain lab default.nix lacks %q", s)
 		}
@@ -304,7 +301,7 @@ func TestRenderScaffoldPlain(t *testing.T) {
 	// needs. The lab-dns import stays — on a cloud fort it pins the
 	// forge's name and forwards nothing (modules/lab-dns.nix).
 	cloud := plain["plain-cloud-fort"]
-	for _, s := range []string{"inputs.forts.nixosModules.runtime-linode", "plain-cloud-fort-linode", "ops@10.1.0.95", "{ inputs, lib, ... }:", `services.openssh.settings.PermitRootLogin = lib.mkForce "no";`, "services.resolved.enable = true;", "Lish in the Linode console", "Linode Metadata"} {
+	for _, s := range []string{"inputs.forts.nixosModules.runtime-linode", "{ inputs, lib, ... }:", `services.openssh.settings.PermitRootLogin = lib.mkForce "no";`, "services.resolved.enable = true;"} {
 		if !strings.Contains(cloud, s) {
 			t.Errorf("plain cloud default.nix lacks %q", s)
 		}
@@ -317,7 +314,7 @@ func TestRenderScaffoldPlain(t *testing.T) {
 	// The machine on the LAN: the baremetal runtime, the LAN block
 	// matched by MAC, and no key in the image (#658).
 	metal := plain["plain-metal-fort"]
-	for _, s := range []string{"inputs.forts.nixosModules.runtime-baremetal", "plain-metal-fort-baremetal", "ops@10.1.0.94", "{ inputs, ... }:", `matchConfig.MACAddress = "f8:ce:72:02:05:08"`, `address = [ "10.0.0.94/24" ]`, "docs/baremetal.md", "the image carries no key"} {
+	for _, s := range []string{"inputs.forts.nixosModules.runtime-baremetal", "{ inputs, ... }:", `matchConfig.MACAddress = "f8:ce:72:02:05:08"`, `address = [ "10.0.0.94/24" ]`} {
 		if !strings.Contains(metal, s) {
 			t.Errorf("plain metal default.nix lacks %q", s)
 		}
@@ -459,11 +456,11 @@ func TestRenderScaffoldAnonymousRoute(t *testing.T) {
 					t.Errorf("%s: the ssh route keeps the pullSecret", f.path)
 				}
 			case "nixos/hosts/" + host + "/default.nix":
-				if strings.Contains(got, "flux-git-deploy-key") || !strings.Contains(got, "No deploy key") || !strings.Contains(got, `repoUrl = "https://github.com/acme/public-estate.git"`) {
-					t.Errorf("%s: the anonymous host file names no deploy key:\n%s", f.path, got)
+				if !strings.Contains(got, `repoUrl = "https://github.com/acme/public-estate.git"`) {
+					t.Errorf("%s: the anonymous host file clones the public repo over https:\n%s", f.path, got)
 				}
-				if !strings.Contains(string(ssh[i].content), "flux-git-deploy-key") {
-					t.Errorf("%s: the ssh route keeps the deploy key", f.path)
+				if strings.Contains(string(ssh[i].content), `repoUrl = "https://github.com/acme/public-estate.git"`) {
+					t.Errorf("%s: the ssh route keeps its own repo url", f.path)
 				}
 			default:
 				if got != string(ssh[i].content) {

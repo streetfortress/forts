@@ -1,12 +1,3 @@
-# sfi-website's chart as a single-chart OCI artifact (OCIRepository +
-# HelmRelease.chartRef, ref.tag pinned = chart version). Published by the
-# app repo's release workflow; Renovate's flux manager tracks ref.tag for
-# bump PRs.
-#
-# certSecretRef: source-controller pods do NOT inherit the node's trust
-# in the estate's CA (unlike containerd image pulls), so the registry's
-# CA is provided explicitly, generated from the local ca-root.pem copy by
-# this app's kustomization.yaml.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:

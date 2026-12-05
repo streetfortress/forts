@@ -445,8 +445,6 @@ func layerGateStepName(role string) string {
 
 func layerGateStep(role string) string {
 	return fmt.Sprintf(`      - name: %s
-        # A layer's own check, at the layer's pin (docs/layers.md). Core
-        # reads nothing under layers/; this step is the layer's gate.
         env:
           GITEA_ACTIONS: "true"
         run: nix run ./nixos#fort-%s -- check --all

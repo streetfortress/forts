@@ -1,6 +1,3 @@
-# https listener for gallery — appended to the Gateway by the patch
-# entry in kustomization.yaml. The hostname follows the fort's convention
-# <app>.<fort>.deployments.mesh; the certificate is certificate-gallery.yaml.
 - op: add
   path: /spec/listeners/-
   value:

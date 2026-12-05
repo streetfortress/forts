@@ -138,15 +138,6 @@ type view struct {
 	Required []string
 }
 
-// gatewayPatchesComment heads the patches: block of the gateway's
-// kustomization, written with the first listener the battery takes.
-const gatewayPatchesComment = `# One JSON6902 patch per service appends its https listener to the
-# Gateway (the design's one exception to "new files only": listeners
-# live in a single object, and a strategic-merge patch cannot append to
-# a CRD list — kustomize has no merge key for it). fort add adds a file
-# here and one entry below; gateway.yaml is never edited.
-`
-
 func planAdd(o addOpts) (*plan, error) {
 	entry, err := manifest.Load(o.root, o.fort)
 	if err != nil {
@@ -295,7 +286,7 @@ func planAdd(o addOpts) (*plan, error) {
 				if err != nil {
 					return "", err
 				}
-				return appendPatch(s, gatewayPatchesComment, "listener-"+app+".yaml", "gateway.networking.k8s.io", "v1", "Gateway", "edge", "traefik"), nil
+				return appendPatch(s, "listener-"+app+".yaml", "gateway.networking.k8s.io", "v1", "Gateway", "edge", "traefik"), nil
 			}})
 	}
 

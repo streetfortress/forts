@@ -1,17 +1,4 @@
-# {{ .Name }} — an estate: the forts declared here, built on sfi/forts.
-# Rendered by `fort estate init`; every verb reads it (docs/init.md in sfi/forts).
-# TOML reads a loose key after a [table] header as that table's, so the
-# loose keys (name, operator_keys) stay above the first table.
 name = "{{ .Name }}"
-
-# The operators (docs/init.md): the devices that hold `ops`, the
-# operator account of every fort of this estate (ops/account.nix). The
-# framework ships no key, so this list is the one place an operator key
-# enters: a fort accepts these keys and no others, and a fort you hand
-# to another team is that team's estate with that team's keys. One line
-# per device, in authorized_keys form, with the device as the comment —
-# vetting trims the list by device. A fort of an estate that names none
-# does not evaluate.
 {{- if .OperatorKeys }}
 operator_keys = [
 {{- range .OperatorKeys }}
@@ -24,120 +11,68 @@ operator_keys = [
 # ]
 {{- end }}
 
-# The source (docs/init.md): where this estate's tree comes from and how
-# a fort reaches it. Two clone routes, and the scheme of `repo` picks
-# one. An ssh:// repo is the ssh route: flux and the rebuild loop clone
-# it with the deploy key `fort mint` registers, and both pin the forge's
-# host key (`known_hosts`). An https:// repo is the anonymous route
-# (forts#167): a public repo, cloned with no credential and no host key,
-# TLS from the system roots — no deploy key, no forge token. `forge` and
-# `auth` derive from `repo` when absent (github.com is github, every
-# other host gitea; ssh:// is ssh, https:// is none).
 [source]
-{{- if .Anonymous }}
-repo = "{{ .Repo }}"   # the anonymous route: a public repo, no deploy key, no host key to pin
-{{- else }}
 repo = "{{ .Repo }}"
+{{- if not .Anonymous }}
 {{- if .KnownHosts }}
-known_hosts = "{{ .KnownHosts }}"   # the forge's SSH host key: every clone a fort makes pins it
+known_hosts = "{{ .KnownHosts }}"
 {{- else }}
-# known_hosts = "[forge.example]:22 ssh-ed25519 AAAA…"   # the forge's SSH host key, one known_hosts line
-                             # (ssh-keyscan -p <port> <forge>): flux's clone and the rebuild loop pin
-                             # it, and no fort evaluates until the estate names it.
+# known_hosts = "[forge.example]:22 ssh-ed25519 AAAA…"
 {{- end }}
 {{- end }}
 {{- if or .Mesh .Interface .Zone }}
 
 [mesh]
 {{- if .Mesh }}
-cidr = "{{ .Mesh }}"          # the WireGuard subnet; every mesh_ip and every peers.json address lies
-                             # in it, and its prefix is what the interfaces render. Two estates link
-                             # only when their meshes do not overlap (deployments#674).
+cidr = "{{ .Mesh }}"
 {{- end }}
 {{- if .Interface }}
-interface = "{{ .Interface }}"   # the WireGuard interface every host gives this mesh (≤ 15 characters)
+interface = "{{ .Interface }}"
 {{- end }}
 {{- if .Zone }}
-zone = "{{ .Zone }}"          # the DNS zone of the mesh: every host on it is <host>.{{ .Zone }}
+zone = "{{ .Zone }}"
 {{- end }}
 {{- else }}
 
-# [mesh]                      # the estate's WireGuard mesh (docs/mesh.md)
-# cidr = "10.2.0.0/24"        # the subnet; fort check keeps every mesh_ip and every peers.json
-                             # address inside it, and its prefix is what the interfaces render.
-# interface = "wg-second"     # the interface every host on this mesh gives it: a fort's own, and a
-                             # linked host's link interface. ≤ 15 characters. Absent: wg0.
-# zone = "{{ .Name }}.mesh"    # the zone (docs/mesh.md): every peer and remote of peers.json is
-                             # <host>.<zone> at its mesh address. Absent: <name>.mesh.
+# [mesh]
+# cidr = "10.2.0.0/24"
+# interface = "wg0"
+# zone = "{{ .Name }}.mesh"
 {{- end }}
 {{- if .ACMEEmail }}
 
 [acme]
-email = "{{ .ACMEEmail }}"    # the public ACME account's contact: the shared layer carries an issuer
+email = "{{ .ACMEEmail }}"
 # directory = "{{ .ACMEDirectory }}"
-                             # the ACME directory the issuer speaks to; absent, Let's Encrypt. A
-                             # private directory (a step-ca) goes with the estate's CA file
-                             # (nixos/certs/ca-root.pem), which every host of the estate trusts.
 {{- else }}
 
-# [acme]                      # set, and the shared layer carries an ACME ClusterIssuer for the
-# email = "ops@example"       # estate's public names; absent, no public issuer.
+# [acme]
+# email = "ops@example"
 # directory = "{{ .ACMEDirectory }}"
-                             # the ACME directory the issuer speaks to; absent, Let's Encrypt.
 {{- end }}
 
-# The state backend (docs/provision.md): where pulumi keeps the stacks.
-# Absent, the file backend under provisioning/pulumi/state, committed —
-# one operator's setup, because pulumi rewrites a checkpoint on every
-# apply and two operators conflict on it. A team names an S3-compatible
-# bucket (AWS S3, Linode Object Storage, Cloudflare R2, MinIO); the
-# credentials are `state-access-key-id` and `state-secret-access-key` in
-# provisioning/secrets.yaml. "local" keeps a file backend outside the
-# git tree, under the user's config dir, which nothing backs up.
 # [state]
-# backend = "s3"              # "repo" (the default), "s3" or "local"
-# bucket = "estate-state/{{ .Name }}"   # the bucket, with a prefix of its own per estate
-# endpoint = "https://us-east-1.linodeobjects.com"   # the S3 API endpoint, with its scheme; absent: AWS S3
-# region = "us-east-1"        # the bucket's region ("auto" on R2)
-
-# The hubs (docs/hub.md): the roles another fort serves this estate. The
-# forge every fort clones from is the one role the framework renders for
-# (its name is pinned to the fort's address on this mesh). Every other
-# role is a name you choose — a layer's (a monitoring hub) or your own —
-# and the framework renders nothing for it: the hub is <fort>.<zone>, and
-# the link opens the ports the hub's estate declares. Each names the
-# estate that holds the hub by its git URL (this estate's own `repo` for
-# an in-estate hub) and the fort that is it. The hub's address on this
-# mesh is that fort's entry in mesh/peers.json: its manifest when the
-# estate is this one, its `remotes` entry when it is another's (the link,
-# docs/links.md).
+# backend = "s3"
+# bucket = "estate-state/{{ .Name }}"
+# endpoint = "https://us-east-1.linodeobjects.com"
+# region = "us-east-1"
 {{- range .Hubs }}
 
 [hubs.{{ .Role }}]
 estate = "{{ .Estate }}"
 fort = "{{ .Fort }}"
 {{- if .Name }}
-name = "{{ .Name }}"           # the forge's one name on every mesh
+name = "{{ .Name }}"
 {{- end }}
 {{- end }}
 {{- if not .Forge }}
 
-# [hubs.forge]                 # a fort-hosted forge, the one every fort clones from, by its one
-# estate = "ssh://git@forge.example:22/acme/hub"   # name on every mesh. lab-dns.nix pins
-# fort = "forge"               # that name to the address `fort` has in mesh/peers.json
-# name = "forge.example"       # (forts#26). No forge host, no pin.
+# [hubs.forge]
+# estate = "ssh://git@forge.example:22/acme/hub"
+# fort = "forge"
+# name = "forge.example"
 {{- end }}
 
-# The other half, declared by the hub's estate, by role: a fort of this
-# estate, the estates it serves that role, and — for every role but the
-# forge — the ports the link opens for it (forts#105). Two entries under
-# one role are two hubs; an estate appears once per role. A role with a
-# render on the served side is a layer's (docs/layers.md): the layer's
-# files say what the hub runs and what each served fort renders.
 # [[serves.forge]]
 # fort = "forge"
 # estates = ["ssh://git@forge.example:22/acme/staging"]
-# [[serves.monitoring]]
-# fort = "central"
-# estates = ["ssh://git@forge.example:22/acme/staging"]
-# ports = [30990, 31100]

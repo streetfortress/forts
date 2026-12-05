@@ -42,7 +42,7 @@ func TestScaffoldRendersLinks(t *testing.T) {
 				}
 			}
 		}
-		for _, s := range []string{"    " + linksImport + "\n", "  sfi.links.staging = {\n", `    repo = "ssh://git@gitea.zen.lofi:30022/sfi/staging.git";`, `    interface = "wg-staging";`, `    zone = "staging.mesh";`, "    port = 51821;", `    address = "10.2.0.254";`, "wireguard-private-key-staging", "sfi/staging"} {
+		for _, s := range []string{"    " + linksImport + "\n", "  sfi.links.staging = {\n", `    repo = "ssh://git@gitea.zen.lofi:30022/sfi/staging.git";`, `    interface = "wg-staging";`, `    zone = "staging.mesh";`, "    port = 51821;", `    address = "10.2.0.254";`, "sfi/staging"} {
 			if !strings.Contains(nix, s) {
 				t.Errorf("%s default.nix lacks %q:\n%s", host, s, nix)
 			}

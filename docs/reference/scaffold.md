@@ -27,7 +27,9 @@ the primitives rather than fattening one.
 
 ## What it renders
 
-From `forts/<host>.toml`:
+From `forts/<host>.toml`. The files carry no commentary; the reasons
+behind the host file's lines are in [rendered-tree.md](rendered-tree.md),
+"The host file".
 
 ```
 nixos/hosts/<host>/
@@ -79,7 +81,7 @@ Manifest fields it reads: the provider table (`[libvirt]` or
 `[baremetal]` `ip` — the lab static IP — and its optional `lan_prefix`,
 `lan_gateway`, `lan_dns`; `[baremetal]` `mac`, which turns the LAN
 block's `en*` name match into a MAC match; `[linode]` `region` + `type`
-for the header comment), `mesh_ip`, `[cluster] datastore` (rendered as
+for the report's note), `mesh_ip`, `[cluster] datastore` (rendered as
 the host's `sfi.k3s.datastore` line, `sqlite` when unset; #426),
 and the
 optional seed `nixos_state_version`. The defaults are `/24`, state

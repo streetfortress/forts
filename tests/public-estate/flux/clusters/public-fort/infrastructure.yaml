@@ -1,8 +1,3 @@
-# Two-layer infrastructure, flux-standard split: controllers first (CRDs +
-# helm releases), then configs (CRs whose kinds those controllers define —
-# ClusterIssuer, GatewayClass). The configs Kustomization keeps the
-# pre-split name "infrastructure" so the live object is never deleted and
-# apps' dependsOn still holds.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:

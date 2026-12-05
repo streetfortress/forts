@@ -1,7 +1,3 @@
-# HTTPRoute for {{ .App }}, as `fort add` renders it from the chart
-# contract's http block ({{ .HTTP.Service }}:{{ .HTTP.Port }}) and the fort's hostname
-# convention; attaches to the listener added by
-# ../gateway/listener-{{ .App }}.yaml.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
