@@ -32,24 +32,15 @@ Fortunately, all of this has been documented extensively online. You **can learn
 
 - **An SSH public key** for you to log in to a fort with
 
-- **A builder for `fort image`.** The host must be x86_64 Nix with KVM (`docs/reference/provision.md:79`). A Mac can run the other verbs but cannot build the image.
+- **A builder for `fort image`.** The host must be x86_64 with the Nix package manager and KVM enabled. An M1 Mac can do everything except build the image. Let us know if you want ARM images!
 
-### Install
+### Initialize an estate
 
 ```sh
-nix profile install github:streetfortress/forts#fort
-fort --version
+# in ~/your/estate
+nix run github:streetfortress/forts/latest#fort -- estate init # --nixpkgs {nixos-26.11,unstable}
+git add . && git commit -m "estate init"
 ```
-
-- The `fort` package carries `git`, `helm`, `jq`, `kustomize`, `mkisofs`, `mkpasswd`, `qemu-img`, `sops` and `xsltproc` on its own PATH.
-
-> It **does not** include `pulumi-bin` (see above, in Prerequisites, if you don't have `pulumi-bin`).
-
-- The package also installs the zsh and bash completions.
-
-- To try it first without an install: `nix run github:streetfortress/forts/latest#fort -- --version`. The floating tag `latest` is the newest release; `main` is development.
-
-- To pin a release, use `github:streetfortress/forts/v0.1.0#fort`. An estate always pins a fixed tag ([docs/reference/release.md](reference/release.md)).
 
 ## Configuration
 
@@ -154,6 +145,11 @@ Have these Secrets Ready
   - Gitea or Forgejo: `write:repository` + `read:user`
     - _Note:_ "read:user" cannot currently be scoped to a single repository in these systems. Not as fine-grained as github allows.
 - `pulumi-passphrase` Generate with `openssl rand`
+```
+echo "pulumi-passphrase: $(openssl rand -base64 32)" \
+  | sops encrypt --filename-override provisioning/secrets.yaml /dev/stdin \
+  > provisioning/secrets.yaml
+```
 - `linode-token`: A PAT from linode - if you want to deploy a fort on there.
 
 ```
@@ -171,11 +167,7 @@ git add provisioning/secrets.yaml && git commit -m "provisioning secrets: encryp
 
 To keep the plaintext off the disk, pipe the first key through sops instead. `sops encrypt` refuses an empty file, so do not `touch` the file first. Add the other keys later with `sops provisioning/secrets.yaml`.
 
-```
-echo "pulumi-passphrase: $(openssl rand -base64 32)" \
-  | sops encrypt --filename-override provisioning/secrets.yaml /dev/stdin \
-  > provisioning/secrets.yaml
-```
+
 
 ### Scaffold a Fort
 
